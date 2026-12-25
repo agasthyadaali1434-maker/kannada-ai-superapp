@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Kannada AI Super App</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#eee;font-family:Arial,sans-serif}
+button{cursor:pointer;border:0;color:inherit}
+.app{display:flex;height:100dvh;overflow:hidden}
+.sidebar{width:280px;background:#111c2c;padding:15px;display:flex;flex-direction:column;border-right:1px solid #29364b;flex-shrink:0}
+.brand{font-size:21px;font-weight:bold;padding:12px 5px 20px}
+.newchat{width:100%;padding:13px;background:#26364e;border:1px solid #40516a;border-radius:12px;text-align:left;font-size:15px}
+.search{width:100%;padding:12px;margin:12px 0;background:#1b2940;border:1px solid #35445c;border-radius:10px;color:white;outline:none}
+.section-label{font-size:12px;color:#8494aa;margin:12px 5px}
+#history{flex:1;overflow:auto}
+.history-row{display:flex;gap:3px;margin:4px 0}
+.history-row button{background:transparent;padding:10px 7px;border-radius:8px}
+.history-open{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dce5f3}
+.history-open.active,.history-row button:hover{background:#293950}
+.history-action{color:#aab7ca}
+.navbutton{width:100%;padding:12px;text-align:left;background:transparent;border-radius:9px;color:#dce5f3;margin:3px 0}
+.navbutton:hover{background:#293950}
+.profile{padding:14px 5px;border-top:1px solid #29364b;font-size:13px;color:#aab7ca}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:60px;padding:0 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #29364b;background:#172338}
+#menu{background:transparent;font-size:23px}
+.top-title{font-size:17px;font-weight:bold}
+.model{margin-left:auto;font-size:12px;color:#aab7ca;background:#26364e;padding:8px 12px;border-radius:20px}
+#chat{flex:1;overflow-y:auto;width:100%;max-width:850px;margin:auto;padding:25px 18px}
+.welcome{text-align:center;margin:10vh auto 30px;max-width:560px}
+.welcome h1{font-size:30px;margin-bottom:12px}
+.welcome p{color:#aab7ca;line-height:1.7}
+.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:30px}
+.suggestion{background:#1b2940;border:1px solid #35445c;padding:15px;border-radius:12px;text-align:left;color:#dce5f3;line-height:1.5}
+.suggestion:hover{background:#293950}
+.msg{padding:14px 17px;margin:16px 0;border-radius:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#244d82;margin-left:12%}
+.assistant{background:#1b2940;margin-right:7%}
+.msg-tools{text-align:right;margin-top:8px}
+.msg-tools button{background:transparent;color:#aab7ca;font-size:12px}
+.composer-area{padding:12px 18px 20px}
+.composer{max-width:800px;margin:auto;background:#1b2940;border:1px solid #40516a;border-radius:18px;padding:9px;display:flex;align-items:flex-end;gap:8px}
+#question{flex:1;min-width:0;max-height:150px;resize:none;border:0;outline:none;background:transparent;color:white;font-size:16px;padding:12px}
+#send{background:#2563eb;border-radius:12px;padding:12px 16px}
+#send:disabled{opacity:.5}
+.hint{text-align:center;font-size:11px;color:#8494aa;margin-top:10px}
+.mobile-tools{display:none}
+.overlay{display:none}
+@media(max-width:700px){
+.sidebar{position:fixed;top:0;bottom:0;left:0;z-index:20;transform:translateX(-105%);transition:.2s;width:285px}
+.sidebar.open{transform:translateX(0)}
+.overlay.show{display:block;position:fixed;inset:0;background:#0009;z-index:19}
+.topbar{height:55px;padding:0 12px}
+#chat{padding:14px}
+.welcome{margin-top:9vh}
+.welcome h1{font-size:25px}
+.user{margin-left:4%}
+.assistant{margin-right:2%}
+.suggestions{grid-template-columns:1fr}
+.composer-area{padding:9px 10px 14px}
+}
+
+#settingsModal{display:none;position:fixed;inset:0;background:#000b;z-index:50;align-items:center;justify-content:center;padding:18px}
+#settingsModal.show{display:flex}
+.settings-card{width:100%;max-width:420px;background:#172338;border:1px solid #40516a;border-radius:16px;padding:22px}
+.settings-card h2{margin-top:0}
+.settings-card label{display:block;margin:18px 0 8px;color:#dce5f3}
+.settings-card select,.settings-card input{width:100%;padding:12px;background:#26364e;color:white;border:1px solid #40516a;border-radius:9px}
+.settings-actions{display:flex;gap:10px;margin-top:22px}
+.settings-actions button{flex:1;padding:12px;border-radius:9px;background:#35445c}
+#saveSettings{background:#2563eb}
+
+
+#agentModal{display:none;position:fixed;inset:0;background:#080d18ee;z-index:60;padding:18px;overflow:auto}
+#agentModal.show{display:flex;align-items:center;justify-content:center}
+.agent-card{width:100%;max-width:650px;background:#172338;border:1px solid #40516a;border-radius:16px;padding:20px;margin:auto}
+.agent-card h2{margin-top:0;color:#fff}
+.agent-card label{display:block;margin:14px 0 7px;color:#dce5f3}
+.agent-card select,.agent-card textarea{width:100%;padding:12px;background:#26364e;color:white;border:1px solid #40516a;border-radius:9px}
+.agent-actions{display:flex;gap:10px;margin-top:15px}
+.agent-actions button{flex:1;padding:12px;border:0;border-radius:9px;background:#2563eb;color:white}
+#agentOutput{white-space:pre-wrap;line-height:1.7;margin-top:18px;color:#fff}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand">✨ KANNADA AI</div>
+
+ <button class="newchat" onclick="newChat()">＋ ಹೊಸ Chat</button>
+
+ <input class="search" id="search" placeholder="🔍 Chat ಹುಡುಕಿ..." oninput="renderHistory()">
+
+ <div class="section-label">ಇತ್ತೀಚಿನ ಸಂಭಾಷಣೆಗಳು</div>
+ <div id="history"></div>
+
+ <div class="section-label">ನಿಮ್ಮ AI Tools</div>
+ <button class="navbutton" onclick="openTool('YEN GOTTHA? Agent')">▶️ YEN GOTTHA? Agent</button>
+ <button class="navbutton" onclick="openTool('Document AI')">📁 Document AI</button>
+ <button class="navbutton" onclick="openTool('AI Settings')">⚙️ AI Settings</button>
+
+ <div class="profile">👤 Kannada AI User<br><br>Kannada AI Super App v3.0</div>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <button id="menu" onclick="toggleSidebar()">☰</button>
+  <div class="top-title">Kannada AI</div>
+  <div class="model">AI Assistant</div>
+ </header>
+
+ <div id="chat"></div>
+
+ <div class="composer-area">
+  <div class="composer">
+   <textarea id="question" rows="1" placeholder="ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ..."></textarea>
+   <button id="micBtn" type="button" style="background:#35445c;border-radius:12px;padding:12px 15px">🎤</button>
+   <button id="send" onclick="sendMessage()">➤</button>
+  </div>
+  <div class="hint">Kannada AI ತಪ್ಪುಗಳನ್ನು ಮಾಡಬಹುದು. ಮುಖ್ಯ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.</div>
+ </div>
+
+</main>
+</div>
+
+
+
+<div id="agentModal">
+ <div class="agent-card">
+  <h2>▶️ YEN GOTTHA? Agent</h2>
+  <p>ನಿಮ್ಮ YouTube ಚಾನೆಲ್‌ಗಾಗಿ AI Video Creator</p>
+
+  <label for="agentCategory">ವಿಡಿಯೋ ವಿಭಾಗ</label>
+  <select id="agentCategory">
+   <option>Science & Technology</option>
+   <option>Amazing Facts</option>
+   <option>Mystery & Unknown Secrets</option>
+   <option>Animal World & Wildlife</option>
+   <option>Space & Universe</option>
+   <option>History & Incredible Discoveries</option>
+  </select>
+
+  <label for="agentTopic">ವಿಡಿಯೋ ವಿಷಯ</label>
+  <textarea id="agentTopic" rows="3" placeholder="ಉದಾ: ಮನುಷ್ಯನ ಮೆದುಳಿನ ಅಚ್ಚರಿಯ ಸತ್ಯಗಳು"></textarea>
+
+  <div class="agent-actions">
+   <button onclick="closeAgent()">Close</button>
+   <button onclick="generateAgentVideo()">Create Video Script</button>
+  </div>
+
+  <div id="agentOutput"></div>
+ </div>
+</div>
+\n<div id="settingsModal">
+ <div class="settings-card">
+  <h2>⚙️ AI Settings</h2>
+  <label for="modelSelect">AI Model ಆಯ್ಕೆ</label>
+  <select id="modelSelect">
+   <option value="openai/gpt-oss-120b">GPT OSS 120B (Default)</option>
+   <option value="openai/gpt-oss-20b">GPT OSS 20B</option>
+   <option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
+   <option value="allam-2-7b">Allam 2 7B</option>
+  </select>
+  <label for="temperatureSelect">Temperature: <span id="temperatureValue">0.7</span></label>
+  <input id="temperatureSelect" type="range" min="0" max="2" step="0.1" value="0.7" oninput="document.getElementById('temperatureValue').textContent=this.value">
+  <div class="settings-actions">
+   <button onclick="closeSettings()">Cancel</button>
+   <button id="saveSettings" onclick="saveSettings()">Save Settings</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const KEY='kannadaAIConversations';
+let chats=[];
+let currentChatId=null;
+let sending=false;
+let selectedModel=localStorage.getItem('kannadaAIModel')||'openai/gpt-oss-120b';
+let selectedTemperature=Number(localStorage.getItem('kannadaAITemperature')||'0.7');
+
+function openSettings(){
+ const modal=document.getElementById('settingsModal');
+ document.getElementById('modelSelect').value=selectedModel;
+ document.getElementById('temperatureSelect').value=selectedTemperature;
+ document.getElementById('temperatureValue').textContent=selectedTemperature;
+ modal.classList.add('show');
+}
+
+function closeSettings(){
+ document.getElementById('settingsModal').classList.remove('show');
+}
+
+function saveSettings(){
+ selectedModel=document.getElementById('modelSelect').value;
+ selectedTemperature=Number(document.getElementById('temperatureSelect').value);
+ localStorage.setItem('kannadaAIModel',selectedModel);
+ localStorage.setItem('kannadaAITemperature',String(selectedTemperature));
+ closeSettings();
+ alert('AI Settings ಉಳಿಸಲಾಗಿದೆ!');
+}
+
+function id(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+function current(){
+ return chats.find(c=>c.id===currentChatId);
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(chats));
+}
+
+function initialize(){
+ try{
+  chats=JSON.parse(localStorage.getItem(KEY)||'[]');
+  if(!Array.isArray(chats))chats=[];
+ }catch(e){chats=[]}
+
+ if(!chats.length){
+  try{
+   const old=JSON.parse(localStorage.getItem('kannadaAIHistory')||'[]');
+   if(Array.isArray(old)&&old.length){
+    chats=[{id:id(),title:'ಹಳೆಯ Chat',messages:old,updated:Date.now()}];
+   }
+  }catch(e){}
+ }
+ if(!chats.length){
+  chats=[{id:id(),title:'New Chat',messages:[],updated:Date.now()}];
+ }
+ currentChatId=chats[0].id;
+ save();
+ renderAll();
+}
+
+function renderAll(){
+ renderHistory();
+ renderChat();
+}
+
+function renderHistory(){
+ const box=document.getElementById('history');
+ const query=document.getElementById('search').value.toLowerCase();
+ box.innerHTML='';
+
+ [...chats].sort((a,b)=>b.updated-a.updated)
+ .filter(c=>c.title.toLowerCase().includes(query))
+ .forEach(c=>{
+  const row=document.createElement('div');
+  row.className='history-row';
+
+  const open=document.createElement('button');
+  open.className='history-open'+(c.id===currentChatId?' active':'');
+  open.textContent=c.title;
+  open.onclick=()=>openChat(c.id);
+
+  const edit=document.createElement('button');
+  edit.className='history-action';
+  edit.textContent='✎';
+  edit.onclick=()=>renameChat(c.id);
+
+  const del=document.createElement('button');
+  del.className='history-action';
+  del.textContent='×';
+  del.onclick=()=>deleteChat(c.id);
+
+  row.append(open,edit,del);
+  box.appendChild(row);
+ });
+}
+
+function renderChat(){
+ const box=document.getElementById('chat');
+ box.innerHTML='';
+ const c=current();
+ if(!c)return;
+
+ if(!c.messages.length){
+  const welcome=document.createElement('div');
+  welcome.className='welcome';
+
+  const h=document.createElement('h1');
+  h.textContent='ನಮಸ್ಕಾರ! 👋';
+
+  const p=document.createElement('p');
+  p.textContent='ನಾನು ನಿಮ್ಮ Kannada AI Assistant. ಇಂದು ನಿಮಗೆ ಏನು ಸಹಾಯ ಮಾಡಲಿ?';
+
+  const suggestions=document.createElement('div');
+  suggestions.className='suggestions';
+
+  [
+   'ಕನ್ನಡದಲ್ಲಿ ಒಂದು ಕಥೆ ಹೇಳಿ',
+   'ಹೊಸ ತಂತ್ರಜ್ಞಾನಗಳ ಬಗ್ಗೆ ತಿಳಿಸಿ',
+   'ನನ್ನ YouTube ಚಾನೆಲ್‌ಗೆ ಐಡಿಯಾ ಕೊಡಿ',
+   'ಒಂದು ವಿಜ್ಞಾನ ವಿಷಯ ವಿವರಿಸಿ'
+  ].forEach(value=>{
+   const b=document.createElement('button');
+   b.className='suggestion';
+   b.textContent=value;
+   b.onclick=()=>{
+    document.getElementById('question').value=value;
+    sendMessage();
+   };
+   suggestions.appendChild(b);
+  });
+
+  welcome.append(h,p,suggestions);
+  box.appendChild(welcome);
+  return;
+ }
+
+ c.messages.forEach((m,index)=>{
+  const div=document.createElement('div');
+  div.className='msg '+(m.role==='user'?'user':'assistant');
+  div.textContent=(m.role==='user'?'ನೀವು:\n':'AI:\n')+m.content;
+
+  if(m.role==='assistant'){
+   const tools=document.createElement('div');
+   tools.className='msg-tools';
+   const copy=document.createElement('button');
+   copy.textContent='📋 Copy';
+   copy.onclick=()=>{
+    if(navigator.clipboard){
+     navigator.clipboard.writeText(m.content).then(()=>copy.textContent='✓ Copied');
+    }else{
+     copy.textContent='Copy ಲಭ್ಯವಿಲ್ಲ';
+    }
+   };
+   
+   const speak=document.createElement('button');
+   speak.textContent='🔊 ಕೇಳಿ';
+   speak.onclick=()=>speakText(m.content);
+   tools.appendChild(speak);
+   tools.appendChild(copy);
+
+   div.appendChild(tools);
+  }
+  box.appendChild(div);
+ });
+ box.scrollTop=box.scrollHeight;
+}
+
+function newChat(){
+ const c={id:id(),title:'New Chat',messages:[],updated:Date.now()};
+ chats.unshift(c);
+ currentChatId=c.id;
+ save();
+ renderAll();
+ closeMobile();
+ document.getElementById('question').focus();
+}
+
+function openChat(chatId){
+ currentChatId=chatId;
+ renderAll();
+ closeMobile();
+}
+
+function renameChat(chatId){
+ const c=chats.find(x=>x.id===chatId);
+ if(!c)return;
+ const name=prompt('Chat ಹೆಸರು ಬದಲಾಯಿಸಿ:',c.title);
+ if(name&&name.trim()){
+  c.title=name.trim().slice(0,60);
+  c.updated=Date.now();
+  save();
+  renderHistory();
+ }
+}
+
+function deleteChat(chatId){
+ const c=chats.find(x=>x.id===chatId);
+ if(!c)return;
+ if(!confirm('ಈ Chat ಅಳಿಸಬೇಕೇ?'))return;
+
+ chats=chats.filter(x=>x.id!==chatId);
+ if(!chats.length){
+  chats=[{id:id(),title:'New Chat',messages:[],updated:Date.now()}];
+ }
+ if(currentChatId===chatId)currentChatId=chats[0].id;
+ save();
+ renderAll();
+}
+
+async function sendMessage(){
+ const input=document.getElementById('question');
+ const button=document.getElementById('send');
+ const value=input.value.trim();
+
+ if(!value||sending)return;
+ const c=current();
+ if(!c)return;
+
+ sending=true;
+ button.disabled=true;
+
+ c.messages.push({role:'user',content:value});
+ if(c.title==='New Chat'){
+  c.title=value.slice(0,35)+(value.length>35?'…':'');
+ }
+ c.updated=Date.now();
+ save();
+ input.value='';
+ renderAll();
+
+ const box=document.getElementById('chat');
+ const typing=document.createElement('div');
+ typing.className='msg assistant';
+ typing.textContent='AI ಯೋಚಿಸುತ್ತಿದೆ...';
+ box.appendChild(typing);
+ box.scrollTop=box.scrollHeight;
+
+ try{
+  const response=await fetch('/api/chat/completions',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    messages:[
+     {role:'system',content:'ನೀವು ಸ್ನೇಹಪರ ಕನ್ನಡ AI ಸಹಾಯಕರು. ಬಳಕೆದಾರರು ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಕೇಳುತ್ತಾರೋ ಅದೇ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರಿಸಿ.'},
+     ...c.messages
+    ],
+    model:selectedModel,
+    temperature:selectedTemperature
+   })
+  });
+
+  const data=await response.json();
+  if(!response.ok){
+   throw new Error(data.error?.message||data.error||'AI ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ');
+  }
+
+  const answer=data.choices?.[0]?.message?.content||'ಉತ್ತರ ಲಭ್ಯವಿಲ್ಲ.';
+  c.messages.push({role:'assistant',content:answer});
+
+ }catch(error){
+  c.messages.push({role:'assistant',content:'ಸಂಪರ್ಕ ದೋಷ: '+error.message});
+ }
+
+ c.updated=Date.now();
+ save();
+ sending=false;
+ button.disabled=false;
+ renderAll();
+ input.focus();
+}
+
+function toggleSidebar(){
+ document.getElementById('sidebar').classList.toggle('open');
+ document.getElementById('overlay').classList.toggle('show');
+}
+
+function closeMobile(){
+ if(innerWidth<=700){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+ }
+}
+
+function openAgent(){
+ document.getElementById('agentModal').classList.add('show');
+ closeMobile();
+}
+
+function closeAgent(){
+ document.getElementById('agentModal').classList.remove('show');
+}
+
+async function generateAgentVideo(){
+ const topic=document.getElementById('agentTopic').value.trim();
+ const category=document.getElementById('agentCategory').value;
+ const output=document.getElementById('agentOutput');
+ if(!topic){
+  alert('ಮೊದಲು ವಿಡಿಯೋ ವಿಷಯ ಬರೆಯಿರಿ.');
+  return;
+ }
+
+ output.textContent='🎬 ನಿಮ್ಮ YEN GOTTHA? ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ...';
+ const prompt=`ನೀವು YEN GOTTHA? ಕನ್ನಡ YouTube ಚಾನೆಲ್‌ನ ವಿಡಿಯೋ ನಿರ್ಮಾಪಕರು.
+ವಿಭಾಗ: ${category}
+ವಿಷಯ: ${topic}
+
+ಸುಮಾರು 2.5 ನಿಮಿಷಗಳ ಕನ್ನಡ ವಿಡಿಯೋ ಪ್ಯಾಕ್ ರಚಿಸಿ.
+ಈ ಕ್ರಮದಲ್ಲಿ ಕೊಡಿ:
+1. ಆಕರ್ಷಕ Hook
+2. ಕನ್ನಡ Voice-over Script (ಸುಮಾರು 280-320 ಪದಗಳು)
+3. Scene-by-scene visual ideas
+4. Background music ಮತ್ತು sound effects ಸಲಹೆ
+5. YouTube Title
+6. Description ಮತ್ತು hashtags
+7. Thumbnail text ಮತ್ತು image prompt
+
+ಸರಳ, ಸಹಜ ಕನ್ನಡ ಬಳಸಿ.
+ವೈಜ್ಞಾನಿಕ ಮತ್ತು ಐತಿಹಾಸಿಕ ಸಂಗತಿಗಳನ್ನು ನಿಖರವಾಗಿ ಪರಿಶೀಲಿಸಿ.
+1. ಖಚಿತವಿಲ್ಲದ ಅಂಕಿಅಂಶಗಳನ್ನು ಸತ್ಯವೆಂದು ಹೇಳಬೇಡಿ.
+2. ಪ್ರತಿಯೊಂದು ಪ್ರಮುಖ ಮಾಹಿತಿಗೂ ವಿಶ್ವಾಸಾರ್ಹ ಮೂಲದ ಹೆಸರು ಮತ್ತು ಸಾಧ್ಯವಾದರೆ URL ಕೊಡಿ.
+3. ಮೂಲವನ್ನು ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ 'ಪರಿಶೀಲನೆ ಅಗತ್ಯ' ಎಂದು ಗುರುತಿಸಿ.
+4. ತಪ್ಪು ಮಾಹಿತಿ, ಕಲ್ಪಿತ ಅಧ್ಯಯನಗಳು ಮತ್ತು ನಕಲಿ ಉಲ್ಲೇಖಗಳನ್ನು ನೀಡಬೇಡಿ.
+5. Voice-over ಅವಧಿ ನಿಖರವಾಗಿ 2 ನಿಮಿಷ 30 ಸೆಕೆಂಡ್ ಗುರಿಯಾಗಿರಲಿ.
+6. Script, Scene timing ಮತ್ತು ಒಟ್ಟು ಅವಧಿ ಪರಸ್ಪರ ಹೊಂದಿಕೆಯಾಗಿರಲಿ.
+7. ಕೊನೆಯಲ್ಲಿ 'Fact Check & Sources' ವಿಭಾಗ ಕಡ್ಡಾಯವಾಗಿ ಕೊಡಿ.
+8. ವಿಡಿಯೋ ಸ್ವಯಂಚಾಲಿತವಾಗಿ publish ಮಾಡಬೇಡಿ. ಬಳಕೆದಾರರ ಅನುಮತಿ ಕಡ್ಡಾಯ.`;
+
+ try{
+  const response=await fetch('/api/chat/completions',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    messages:[{role:'user',content:prompt}],
+    model:selectedModel,
+    temperature:selectedTemperature
+   })
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error?.message||data.error||'AI ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ');
+  const answer=data.choices?.[0]?.message?.content;
+  if(!answer) throw new Error('AI ಉತ್ತರ ಸಿಗಲಿಲ್ಲ');
+  output.textContent=answer;
+ }catch(error){
+  output.textContent='ತೊಂದರೆ: '+error.message;
+ }
+}
+
+function openTool(name){
+ if(name==='YEN GOTTHA? Agent'){
+  openAgent();
+ }else if(name==='Document AI'){
+  alert('Document AI ಮುಂದಿನ ಹಂತದಲ್ಲಿ ಸಿದ್ಧವಾಗಲಿದೆ.');
+ }else{
+  openSettings();
+ }
+}
+
+document.getElementById('question').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
+
+function startVoice(){
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+ if(!SR){
+  alert('Voice Recognition ಬೆಂಬಲಿಸುವ Chrome ಬಳಸಿ.');
+  return;
+ }
+ const mic=document.getElementById('micBtn');
+ const input=document.getElementById('question');
+ const rec=new SR();
+ rec.lang='kn-IN';
+ rec.continuous=false;
+ rec.interimResults=true;
+
+ rec.onstart=()=>{
+  mic.textContent='🔴';
+ };
+ rec.onresult=e=>{
+  let text='';
+  for(let i=0;i<e.results.length;i++){
+   text+=e.results[i][0].transcript;
+  }
+  input.value=text;
+ };
+ rec.onerror=e=>{
+  alert('Voice Error: '+e.error);
+ };
+ rec.onend=()=>{
+  mic.textContent='🎤';
+ };
+ rec.start();
+}
+document.getElementById('micBtn').addEventListener('click',startVoice);
+
+
+function speakText(text){
+ if(!('speechSynthesis' in window)){
+  alert('ಈ Browser ನಲ್ಲಿ Voice Output ಲಭ್ಯವಿಲ್ಲ.');
+  return;
+ }
+ window.speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='kn-IN';
+ utterance.rate=0.9;
+ utterance.pitch=1;
+
+ const voices=window.speechSynthesis.getVoices();
+ const kannada=voices.find(v=>v.lang.toLowerCase().startsWith('kn'));
+ if(kannada)utterance.voice=kannada;
+
+ window.speechSynthesis.speak(utterance);
+}
+
+initialize();
+</script>
+</body>
+</html>

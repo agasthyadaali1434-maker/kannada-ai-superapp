@@ -1,0 +1,23 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+*.log
+*.jks
+*.keystore
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+.env*
+!.env.example
+
+# Old backup files - keep locally, don't upload
+*.backup
+*.backup*
+*.before-*
+*.broken
+*.save
+server-before-image-upload.js
+public/index-*.html
