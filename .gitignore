@@ -21,3 +21,4 @@ android/app/build/
 *.save
 server-before-image-upload.js
 public/index-*.html
+buildlogs.zip
